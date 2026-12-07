@@ -1,51 +1,30 @@
-# Detekcja ruchu w wideo (PoC)
+# Detekcja ruchu w sekwencji wideo (TO - projekt)
 
-## Co jest zrobione
-- **3 metody detekcji ruchu (po jednej z każdego punktu polecenia):**
-  - `diff` – różnica pomiędzy kolejnymi klatkami,
-  - `mog2` – odejmowanie tła z biblioteki OpenCV (`BackgroundSubtractorMOG2`),
-  - `nn` – sieć neuronowa **RAFT** (`raft_small` z `torchvision` – wyznacza przepływ optyczny, czyli wektory ruchu pikseli między klatkami).
-- **Filtracja i segmentacja:** progowanie, podstawowe odszumianie morfologiczne oraz wyznaczanie pozycji obiektów pierwszoplanowych (prostokąty i środki obiektów).
-- **Alarm i wizualizacja:** wypisanie alarmu z pozycjami obiektów w terminalu, czerwony napis `ALARM` na wideo, zaznaczenie ruchomych obiektów ramkami oraz wyświetlenie obrazu i maski ruchu.
-- **Przestrzenie barw:** możliwość przełączenia między `rgb`, `hsv` oraz `ycrcb`.
+Aplikacja do wykrywania ruchu w plikach wideo z wykorzystaniem trzech metod:
+- diff - roznica miedzy klatkami
+- mog2 - odejmowanie tla z OpenCV (BackgroundSubtractorMOG2)
+- nn - przeplyw optyczny z sieci neuronowej RAFT (torchvision)
 
-## Wymagane biblioteki
-Metody `diff` oraz `mog2` wymagają tylko `opencv-python` i `numpy`. Do metody `nn` potrzebne są dodatkowo `torch` i `torchvision`.
+Program czysci maske ruchu (filtracja morfologiczna), zaznacza wykryte obiekty ramkami, wypisuje alarm w konsoli oraz pozwala przelaczac przestrzen barw (rgb, hsv, ycrcb).
 
-Instalacja wszystkiego:
+## Instalacja
 ```bash
 pip install -r requirements.txt
 ```
+(torch i torchvision sa potrzebne tylko do metody nn)
 
-## Jak odpalić
-W terminalu podajesz nazwę swojego pliku wideo:
-
+## Uruchomienie
 ```bash
-python main.py twoj_film.mp4
+python main.py twoj_film.MP4
+python main.py twoj_film.MP4 -m mog2 -c hsv
+python main.py twoj_film.MP4 -m nn --min-area 500
 ```
+Wyjscie z okna podgladu: q lub ESC.
 
-### Wybór metody detekcji (`-m`)
-- Różnica obrazów (domyślna):
-  ```bash
-  python main.py twoj_film.mp4 -m diff
-  ```
-- OpenCV Background Subtraction (MOG2):
-  ```bash
-  python main.py twoj_film.mp4 -m mog2
-  ```
-- Sieć neuronowa:
-  ```bash
-  python main.py twoj_film.mp4 -m nn
-  ```
-
-### Dodatkowe opcje (opcjonalne)
-- Zmiana przestrzeni barw (`rgb`, `hsv`, `ycrcb`):
-  ```bash
-  python main.py twoj_film.mp4 -m mog2 -c hsv
-  ```
-- Zmiana minimalnej wielkości wykrywanego obiektu w pikselach (domyślnie `500`):
-  ```bash
-  python main.py twoj_film.mp4 -m diff --min-area 1000
-  ```
-
-Aby zamknąć okno z wideo w trakcie odtwarzania, naciśnij **`q`** lub **`ESC`**.
+## Testy
+W folderze `test_data/` znajduje sie 10 krotkich klipow ze zbioru LASIESTA (5 z ruchem i 5 bez ruchu) opisanych w `test_data/cases.json`.
+```bash
+python test_motion.py
+python test_motion.py -m diff mog2 -c rgb hsv ycrcb
+python test_motion.py -m diff mog2 --show
+```

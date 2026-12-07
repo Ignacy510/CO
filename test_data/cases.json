@@ -1,0 +1,62 @@
+[
+  {
+    "file": "01_pokoj1_ruch.mp4",
+    "expect_motion": true,
+    "description": "Pokoj 1 (I_SI_01): wejscie i przejscie osoby",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/I_SI_01.rar"
+  },
+  {
+    "file": "02_pokoj1_brak.mp4",
+    "expect_motion": false,
+    "description": "Pokoj 1 (I_SI_01): puste pomieszczenie bez ruchu",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/I_SI_01.rar"
+  },
+  {
+    "file": "03_pokoj2_ruch.mp4",
+    "expect_motion": true,
+    "description": "Pokoj 2 (I_SI_02): przejscie osoby przez pokoj",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/I_SI_02.rar"
+  },
+  {
+    "file": "04_pokoj2_brak.mp4",
+    "expect_motion": false,
+    "description": "Pokoj 2 (I_SI_02): puste pomieszczenie bez ruchu",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/I_SI_02.rar"
+  },
+  {
+    "file": "05_pokoj3_ruch.mp4",
+    "expect_motion": true,
+    "description": "Pokoj 3 (I_OC_01): ruch osob z zaslonieciami",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/I_OC_01.rar"
+  },
+  {
+    "file": "06_pokoj3_brak.mp4",
+    "expect_motion": false,
+    "description": "Pokoj 3 (I_OC_01): puste pomieszczenie bez ruchu",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/I_OC_01.rar"
+  },
+  {
+    "file": "07_zewnatrz_pochmurno_ruch.mp4",
+    "expect_motion": true,
+    "description": "Zewnatrz pochmurno (O_CL_01): ruch osoby w kadrze",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/O_CL_01.rar"
+  },
+  {
+    "file": "08_zewnatrz_pochmurno_brak.mp4",
+    "expect_motion": false,
+    "description": "Zewnatrz pochmurno (O_CL_01): statyczna scena bez ruchu",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/O_CL_01.rar"
+  },
+  {
+    "file": "09_zewnatrz_slonce_ruch.mp4",
+    "expect_motion": true,
+    "description": "Zewnatrz slonce (O_SU_01): ruch osoby w sloneczny dzien",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/O_SU_01.rar"
+  },
+  {
+    "file": "10_zewnatrz_slonce_brak.mp4",
+    "expect_motion": false,
+    "description": "Zewnatrz slonce (O_SU_01): statyczna scena bez ruchu",
+    "source": "LASIESTA Benchmark (GTI-UPM): https://www.gti.ssr.upm.es/images/Data/Downloads/LASIESTA/O_SU_01.rar"
+  }
+]

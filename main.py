@@ -51,6 +51,76 @@ def init_nn_model():
     return torch, model, transforms, device
 
 
+class MotionDetector:
+    """Wrapper dla 3 metod detekcji ruchu (diff, mog2, nn) z wspolna filtracja."""
+
+    def __init__(self, method="diff", color_space="rgb", min_area=500, nn_ctx=None):
+        self.method = method
+        self.color_space = color_space
+        self.min_area = min_area
+        self.frame_buffer = deque(maxlen=5)
+        self.frame_idx = 0
+
+        self.bg_subtractor = None
+        if self.method == "mog2":
+            self.bg_subtractor = cv2.createBackgroundSubtractorMOG2(
+                history=300, varThreshold=25, detectShadows=False
+            )
+
+        self.nn_ctx = None
+        if self.method == "nn":
+            self.nn_ctx = nn_ctx if nn_ctx is not None else init_nn_model()
+
+    def process_frame(self, frame):
+        self.frame_idx += 1
+        proc = convert_color(frame, self.color_space)
+
+        if self.method == "diff":
+            blurred = cv2.GaussianBlur(proc, (5, 5), 0)
+            if not self.frame_buffer:
+                mask = np.zeros(frame.shape[:2], dtype=np.uint8)
+            else:
+                diff = cv2.absdiff(self.frame_buffer[0], blurred)
+                diff_max = np.ascontiguousarray(np.max(diff, axis=2))
+                _, mask = cv2.threshold(diff_max, 25, 255, cv2.THRESH_BINARY)
+            self.frame_buffer.append(blurred)
+
+        elif self.method == "mog2":
+            mask = self.bg_subtractor.apply(proc)
+            if self.frame_idx == 1:
+                mask[:] = 0
+
+        elif self.method == "nn":
+            torch, model, transforms, device = self.nn_ctx
+            scale = 480.0 / max(frame.shape[1], frame.shape[0])
+            nn_w = max(128, int(round(frame.shape[1] * scale / 8) * 8))
+            nn_h = max(128, int(round(frame.shape[0] * scale / 8) * 8))
+            small_curr = cv2.resize(proc, (nn_w, nn_h))
+            if not self.frame_buffer:
+                mask = np.zeros(frame.shape[:2], dtype=np.uint8)
+            else:
+                ref_frame = self.frame_buffer[0]
+                t1 = torch.from_numpy(ref_frame).permute(2, 0, 1).unsqueeze(0)
+                t2 = torch.from_numpy(small_curr).permute(2, 0, 1).unsqueeze(0)
+                t1, t2 = transforms(t1, t2)
+                with torch.no_grad():
+                    flow = model(t1.to(device), t2.to(device), num_flow_updates=6)[-1][0]
+                mag = torch.linalg.vector_norm(flow, dim=0).cpu().numpy()
+                mag_fg = mag - np.median(mag)
+                small_mask = np.where(mag_fg > 1.2, 255, 0).astype(np.uint8)
+                mask = cv2.resize(
+                    small_mask,
+                    (frame.shape[1], frame.shape[0]),
+                    interpolation=cv2.INTER_NEAREST,
+                )
+            self.frame_buffer.append(small_curr)
+
+        else:
+            raise ValueError(f"Nieznana metoda detekcji: {self.method}")
+
+        return filter_and_find_objects(mask, self.min_area)
+
+
 def parse_args():
     parser = argparse.ArgumentParser(description="PoC - Detekcja ruchu w sekwencji wideo")
     parser.add_argument("video", help="Sciezka do pliku wideo")
@@ -92,18 +162,7 @@ def main():
     fps = cap.get(cv2.CAP_PROP_FPS)
     frame_delay_ms = int(1000 / fps) if fps and fps > 0 else 30
 
-    bg_subtractor = None
-    if args.method == "mog2":
-        bg_subtractor = cv2.createBackgroundSubtractorMOG2(
-            history=300, varThreshold=25, detectShadows=False
-        )
-
-    nn_ctx = None
-    if args.method == "nn":
-        nn_ctx = init_nn_model()
-
-    frame_buffer = deque(maxlen=5)
-    frame_idx = 0
+    detector = MotionDetector(args.method, args.color, args.min_area)
 
     win_main = f"Detekcja ruchu ({args.method.upper()}, {args.color.upper()})"
     win_mask = "Maska ruchu (po filtracji)"
@@ -117,50 +176,8 @@ def main():
         if not ret:
             break
 
-        frame_idx += 1
-        proc = convert_color(frame, args.color)
-
-        if args.method == "diff":
-            blurred = cv2.GaussianBlur(proc, (5, 5), 0)
-            if not frame_buffer:
-                mask = np.zeros(frame.shape[:2], dtype=np.uint8)
-            else:
-                diff = cv2.absdiff(frame_buffer[0], blurred)
-                diff_max = np.ascontiguousarray(np.max(diff, axis=2))
-                _, mask = cv2.threshold(diff_max, 25, 255, cv2.THRESH_BINARY)
-            frame_buffer.append(blurred)
-
-        elif args.method == "mog2":
-            mask = bg_subtractor.apply(proc)
-            if frame_idx == 1:
-                mask[:] = 0
-
-        elif args.method == "nn":
-            torch, model, transforms, device = nn_ctx
-            scale = 480.0 / max(frame.shape[1], frame.shape[0])
-            nn_w = max(128, int(round(frame.shape[1] * scale / 8) * 8))
-            nn_h = max(128, int(round(frame.shape[0] * scale / 8) * 8))
-            small_curr = cv2.resize(proc, (nn_w, nn_h))
-            if not frame_buffer:
-                mask = np.zeros(frame.shape[:2], dtype=np.uint8)
-            else:
-                ref_frame = frame_buffer[0]
-                t1 = torch.from_numpy(ref_frame).permute(2, 0, 1).unsqueeze(0)
-                t2 = torch.from_numpy(small_curr).permute(2, 0, 1).unsqueeze(0)
-                t1, t2 = transforms(t1, t2)
-                with torch.no_grad():
-                    flow = model(t1.to(device), t2.to(device), num_flow_updates=6)[-1][0]
-                mag = torch.linalg.vector_norm(flow, dim=0).cpu().numpy()
-                mag_fg = mag - np.median(mag)
-                small_mask = np.where(mag_fg > 1.2, 255, 0).astype(np.uint8)
-                mask = cv2.resize(
-                    small_mask,
-                    (frame.shape[1], frame.shape[0]),
-                    interpolation=cv2.INTER_NEAREST,
-                )
-            frame_buffer.append(small_curr)
-
-        cleaned_mask, objects = filter_and_find_objects(mask, args.min_area)
+        frame_idx = detector.frame_idx + 1
+        cleaned_mask, objects = detector.process_frame(frame)
 
         output = frame.copy()
         for x, y, w, h, cx, cy in objects:
