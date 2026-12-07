@@ -5,7 +5,7 @@ Aplikacja do wykrywania ruchu w plikach wideo z wykorzystaniem trzech metod:
 - mog2 - odejmowanie tla z OpenCV (BackgroundSubtractorMOG2)
 - nn - przeplyw optyczny z sieci neuronowej RAFT (torchvision)
 
-Program czysci maske ruchu (filtracja morfologiczna), zaznacza wykryte obiekty ramkami, wypisuje alarm w konsoli oraz pozwala przelaczac przestrzen barw (rgb, hsv, ycrcb).
+Program usuwa szum z maski ruchu, zaznacza wykryte obiekty ramkami, wypisuje alarm w konsoli oraz pozwala przelaczac przestrzen barw (rgb, hsv, ycrcb).
 
 ## Instalacja
 ```bash
